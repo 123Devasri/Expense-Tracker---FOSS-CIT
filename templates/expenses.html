@@ -125,7 +125,7 @@
                         </td>
                         <td>
                             {% if exp.bill_path %}
-                            <a href="{{ url_for('static', filename=exp.bill_path) }}" target="_blank"
+                            <a href="{{ exp.bill_path if exp.bill_path.startswith('http') else url_for('static', filename=exp.bill_path) }}" target="_blank"
                                 class="btn btn-sm btn-success">View</a>
                             {% else %}
                             <small class="text-muted">No bill</small>
