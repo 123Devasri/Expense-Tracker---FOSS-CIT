@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session, send_file, jsonify
+from flask_cors import CORS
 from supabase import create_client
 import os
 import uuid
@@ -16,6 +17,9 @@ load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'foss_cit_secret_key')
+
+# Enable CORS
+CORS(app)
 
 # Configuration for file uploads
 UPLOAD_FOLDER = os.path.join('static', 'uploads', 'bills')
@@ -803,4 +807,6 @@ def generate_pdf(event_id):
         return redirect(url_for('events'))
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.getenv('PORT', 5000))
+    debug = os.getenv('FLASK_ENV') == 'development'
+    app.run(host='0.0.0.0', port=port, debug=debug)
