@@ -1,50 +1,78 @@
-# Expense Tracker
+# Expense Tracker (Supabase Edition)
 
-A beginner-friendly full-stack web application designed for college club boards to efficiently manage events, track expenses, handle reimbursements, assign tasks, and keep an inventory of leftover items. Built with Python (Flask) and MySQL.
+A full-stack web application for college club boards to manage events, expenses, approvals, reimbursements, tasks, and leftover inventory. Built with Flask and Supabase (PostgreSQL + Storage).
 
 ## Features
 
-1. **Event Management:** Create, track, and manage all your club expenses, including their total allocated budget.
-2. **Expense Management & Bill Uploads:** Keep a record of all expenses, mapped directly to an event and assigned a category. You can upload digital copies of bills (PDF, PNG, JPG) as proof of purchase.
-3. **Budget Tracking:** Dashboard calculates total allocated budget vs. total spent. Remaining budgets are shown with color-coded warnings.
-4. **Expense Split & Reimbursement Tracker:** Members who paid out of pocket are automatically tracked. The club owes this back to them. Easily mark them as "Settled" when reimbursed.
-5. **Tasks & Reminder System:** Assign tasks directly linked to an expense (e.g., "Verify bill for Pizza"). Missed deadlines and task assignments are logged.
-6. **Inventory Leftovers:** Store surplus items from events automatically into club inventory for future reuse.
-7. **Automated Event Reports:** Generate standardized financial reports (with references to uploaded bills) suitable for submission to university administration.
+1. Event creation and budget allocation.
+2. Expense submission with bill upload and approval workflow.
+3. Dashboard with budget utilization, pending tasks, and reimbursements.
+4. Reimbursement tracking (settled/unsettled).
+5. Task assignment and completion tracking.
+6. Inventory leftovers with source event linkage.
+7. Smart inventory lookup and deduction from the Expenses page.
+8. Event report and PDF generation.
 
 ## Tech Stack
-- **Frontend:** HTML5, CSS3 
-- **Backend:** Python (Flask)
-- **Database:** MySQL
 
-## Step-by-Step Setup Instructions
+- Frontend: HTML, CSS, Jinja templates
+- Backend: Flask (Python)
+- Database: Supabase PostgreSQL
+- Storage: Supabase Storage (`bills` bucket)
 
-### Prerequisites
-1. Ensure you have **Python 3.x** installed.
-2. Ensure you have a local **MySQL Server** running (e.g., via XAMPP, WAMP, or standalone).
+## Project Files
 
-### 1. Database Configuration
-1. Open your MySQL interface (e.g., phpMyAdmin or MySQL CLI).
-2. Execute the commands found inside `schema.sql` to create the `foss_events` database and its tables.
+- `app_supabase.py`: Main application (use this to run).
+- `schema_supabase.sql`: PostgreSQL schema for Supabase.
+- `.env.example`: Environment variable template.
+- `app.py` and `schema.sql`: Legacy MySQL version (reference only).
 
-### 2. Application Setup
-1. Open a terminal and navigate to the project folder.
-2. Create and activate a Virtual Environment (Recommended):
+## Prerequisites
+
+1. Python 3.9+
+2. A Supabase project
+
+## Setup
+
+1. Create and activate virtual environment:
+
    ```bash
    python -m venv venv
-   # Windows
    venv\Scripts\activate
-   # macOS/Linux
-   source venv/bin/activate
    ```
-3. Install the required Python dependencies:
-   ```bash
-   pip install flask mysql-connector-python werkzeug
-   ```
-4. If your MySQL runs on a password other than blank `''` (e.g., default XAMPP is blank, but standalone installations may not be), open `app.py`, locate `def get_db_connection():`, and update the `password=''` field with your actual root password.
 
-### 3. Run the App
+2. Install dependencies:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. Create `.env` from `.env.example` and fill credentials:
+
+   - `SUPABASE_URL`
+   - `SUPABASE_KEY` (service role key)
+   - `SUPABASE_ANON_KEY`
+   - `FLASK_SECRET_KEY`
+
+4. In Supabase SQL Editor, run the SQL from `schema_supabase.sql`.
+
+5. In Supabase Storage, create a public bucket named `bills`.
+
+## Run
+
 ```bash
-python app.py
+python app_supabase.py
 ```
-After the server starts, navigate to `http://127.0.0.1:5000` in your web browser. Uploaded bills will be stored locally inside `static/uploads/bills/`.
+
+Open `http://127.0.0.1:5000`.
+
+## Default Login
+
+- Senior: `senior@foss.cit` / `FOSS3rdyear`
+- Junior: `junior@foss.cit` / `FOSS2ndyear`
+
+## Notes
+
+- Keep `.env` out of version control.
+- If bills are stored as full Supabase URLs, templates now open them directly.
+- Inventory "Source Event" is resolved from linked event relation in Supabase.
