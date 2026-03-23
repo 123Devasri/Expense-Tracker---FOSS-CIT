@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="header-flex">
+    <h2>Events Management</h2>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Add Event Card (Left) -->
+    <div class="dashboard-left">
+        <div class="card">
+            <h3>Create New Event</h3>
+            <form action="{{ url_for('add_event') }}" method="POST" style="margin-top: 1rem;">
+                <div class="form-group">
+                    <label>Event Name</label>
+                    <input type="text" name="name" class="form-control" required placeholder="e.g. Hackathon">
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" name="description" class="form-control" placeholder="Short description">
+                </div>
+                <div class="form-group">
+                    <label>Budget (₹)</label>
+                    <input type="number" step="0.01" name="budget" class="form-control" required placeholder="5000">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Add Event</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Events List (Right) -->
+    <div class="dashboard-right">
+        {% for event in events %}
+        <details class="card" style="padding: 0; margin-bottom: 1rem; border-radius: 12px; cursor: pointer;">
+            <summary style="display: flex; justify-content: space-between; align-items: center; border-radius: 12px;">
+                <div>
+                    <strong>{{ event.name }}</strong>
+                    <div class="text-muted" style="font-weight: normal; font-size: 0.8rem; margin-top: 0.2rem;">Date: {{ event.date }}</div>
+                </div>
+                <div>
+                    <span class="badge {% if event.exceeded %}badge-danger{% else %}badge-success{% endif %}">
+                        {% if event.exceeded %}Over Budget{% else %}On Budget{% endif %}
+                    </span>
+                </div>
+            </summary>
+            <div class="details-content">
+                <p><strong>Description:</strong> {{ event.description or 'No description provided.' }}</p>
+                <div style="display: flex; gap: 2rem; margin: 1rem 0; flex-wrap: wrap;">
+                    <div>
+                        <span class="text-muted" style="font-size:0.75rem;">Budget</span><br>
+                        <strong>₹{{ event.budget }}</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size:0.75rem;">Approved Expenses</span><br>
+                        <strong>₹{{ event.spent }}</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size:0.75rem;">Remaining</span><br>
+                        <strong class="{% if event.exceeded %}text-danger{% else %}text-success{% endif %}">₹{{ event.remaining }}</strong>
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                    <a href="{{ url_for('generate_report', event_id=event.event_id) }}" class="btn btn-sm btn-primary">View Full Report</a>
+                    {% if session.get('year') == 3 %}
+                    <a href="{{ url_for('delete_event', event_id=event.event_id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this event?');">Delete</a>
+                    {% endif %}
+                </div>
+            </div>
+        </details>
+        {% else %}
+        <div class="empty-state card">
+            <h3>No events found.</h3>
+            <p>Get started by creating your first club event!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

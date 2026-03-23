@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="header-flex">
+    <h2>Expenses Management</h2>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Add Expense Card -->
+    <div class="dashboard-left">
+        <div class="card">
+            <h3>Record New Expense</h3>
+            <form action="{{ url_for('add_expense') }}" method="POST" enctype="multipart/form-data"
+                style="margin-top: 1rem;">
+                <div class="form-group">
+                    <label>Event</label>
+                    <select name="event_id" class="form-control" required>
+                        <option value="">Select Event...</option>
+                        {% for ev in events %}
+                        <option value="{{ ev.event_id }}">{{ ev.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="position: relative;">
+                    <label>Item / Title</label>
+                    <input type="text" name="item_name" id="item_name" class="form-control" required
+                        placeholder="e.g. Pizza" autocomplete="off">
+
+                    <!-- Smart Inventory Alert -->
+                    <div id="inventory-alert"
+                        style="display: none; position: absolute; top: 100%; left: 0; right: 0; background-color: var(--primary-color); color: #121212; padding: 1rem; border-radius: 8px; margin-top: 0.5rem; z-index: 100; box-shadow: 0 4px 15px rgba(255,193,7,0.4);">
+                        <strong style="display: block; margin-bottom: 0.5rem; font-size: 1.1rem;"> Product available in
+                            inventory!</strong>
+                        <span id="inventory-text" style="font-weight: 500;"></span>
+
+                        <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                            <button type="button" class="btn btn-sm"
+                                style="background: #121212; color: var(--primary-color); flex: 1;"
+                                onclick="useInventory()">Use from Inventory</button>
+                            <button type="button" class="btn btn-sm"
+                                style="border: 1px solid #121212; color: #121212; background: transparent; flex: 1;"
+                                onclick="closeAlert()">Buy New Anyway</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hidden inputs for inventory deduction form override -->
+                <input type="hidden" id="inv_id_hidden" name="inventory_id" value="" disabled>
+                <input type="hidden" id="inv_qty_hidden" name="use_quantity" value="" disabled>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" name="category" class="form-control" required
+                        placeholder="Food, Marketing, etc.">
+                </div>
+                <div class="form-group">
+                    <label>Total Amount (₹)</label>
+                    <input type="number" step="0.01" name="amount" class="form-control" required>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="flex: 1;">
+                        <label
+                            style="display:block; margin-bottom:0.5rem; font-weight:500; font-size:0.875rem; color: var(--text-main);">Qty
+                            Bought</label>
+                        <input type="number" name="qty_purchased" class="form-control" min="1" placeholder="(Optional)">
+                    </div>
+                    <div style="flex: 1;">
+                        <label
+                            style="display:block; margin-bottom:0.5rem; font-weight:500; font-size:0.875rem; color: var(--text-main);">Qty
+                            Used Now</label>
+                        <input type="number" name="qty_used" class="form-control" min="1" placeholder="(Optional)">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Paid By (Optional, for reimbursement)</label>
+                    <input type="text" name="paid_by" class="form-control" placeholder="Member Name">
+                </div>
+                <div class="form-group">
+                    <label>Upload Bill (PDF/Image)</label>
+                    <input type="file" name="bill" class="form-control" accept=".pdf,.png,.jpg,.jpeg">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Add Request</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Expenses List -->
+    <div class="dashboard-right">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Details</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Bill</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exp in expenses %}
+                    <tr>
+                        <td>
+                            <strong>{{ exp.item_name }}</strong><br>
+                            <span class="text-muted" style="font-size:0.75rem;">{{ exp.event_name }} &bull; {{ exp.date
+                                }}</span><br>
+                            <span class="bg-warning-light text-warning"
+                                style="font-size: 0.65rem; border-radius: 4px; padding: 2px 4px;">{{ exp.category
+                                }}</span>
+                        </td>
+                        <td><strong>₹{{ exp.amount }}</strong></td>
+                        <td>
+                            {% if exp.status == 'approved' %}
+                            <span class="badge badge-success">Approved</span>
+                            {% elif exp.status == 'rejected' %}
+                            <span class="badge badge-danger">Rejected</span>
+                            {% else %}
+                            <span class="badge badge-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if exp.bill_path %}
+                            <a href="{{ url_for('static', filename=exp.bill_path) }}" target="_blank"
+                                class="btn btn-sm btn-success">View</a>
+                            {% else %}
+                            <small class="text-muted">No bill</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form action="{{ url_for('add_task') }}" method="POST"
+                                style="display:flex; flex-direction: column; gap: 0.3rem;">
+                                <input type="hidden" name="expense_id" value="{{ exp.expense_id }}">
+                                <input type="hidden" name="deadline" value="{{ exp.date }}">
+                                <div>
+                                    <input type="text" name="assigned_member" placeholder="Assign task..."
+                                        class="form-control"
+                                        style="width: 110px; display: inline-block; padding: 0.3rem; font-size: 0.75rem;"
+                                        required>
+                                    <button type="submit" class="btn btn-sm btn-primary">Go</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <h3>No expenses recorded.</h3>
+                                <p>Submit your first expense to see it here!</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMatch = null;
+    const itemInput = document.getElementById('item_name');
+    const alertBox = document.getElementById('inventory-alert');
+    const alertText = document.getElementById('inventory-text');
+    const expenseForm = itemInput.closest('form');
+
+    // Hidden inputs
+    const invIdHidden = document.getElementById('inv_id_hidden');
+    const invQtyHidden = document.getElementById('inv_qty_hidden');
+
+    let debounceTimer;
+
+    itemInput.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        const val = e.target.value.trim();
+
+        if (val.length < 2) {
+            closeAlert();
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetch(`/api/check_inventory?item_name=${encodeURIComponent(val)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.found && data.items.length > 0) {
+                        currentMatch = data.items[0];
+                        alertText.innerHTML = `We have <strong>${currentMatch.quantity} units</strong> of <strong>${currentMatch.item_name}</strong> available in the inventory. Using them saves the club money!`;
+                        alertBox.style.display = 'block';
+                    } else {
+                        closeAlert();
+                    }
+                })
+                .catch(err => console.error("Inventory Check Error:", err));
+        }, 300); // 300ms debounce
+    });
+
+    function closeAlert() {
+        alertBox.style.display = 'none';
+        currentMatch = null;
+    }
+
+    function useInventory() {
+        if (!currentMatch) return;
+
+        const useQty = prompt(`How many '${currentMatch.item_name}' do you want to use? (Available: ${currentMatch.quantity})`, "1");
+
+        if (useQty && !isNaN(useQty) && parseInt(useQty) > 0) {
+            if (parseInt(useQty) > currentMatch.quantity) {
+                alert("You cannot use more than what is available.");
+                return;
+            }
+
+            // Switch form to Deduct Inventory mode
+            expenseForm.action = "{{ url_for('deduct_inventory') }}";
+
+            // Enable hidden fields and set values
+            invIdHidden.disabled = false;
+            invIdHidden.value = currentMatch.inventory_id;
+
+            invQtyHidden.disabled = false;
+            invQtyHidden.value = useQty;
+
+            // Remove 'required' from inputs that aren't needed for existing inventory deduction
+            // Ensure event_id is captured effectively from original select input
+            expenseForm.querySelectorAll('[required]').forEach(el => {
+                if (el.name !== 'event_id') el.required = false;
+            });
+
+            // Submit
+            expenseForm.submit();
+        }
+    }
+</script>
+{% endblock %}

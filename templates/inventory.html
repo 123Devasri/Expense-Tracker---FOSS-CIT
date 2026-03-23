@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="header-flex">
+    <h2>Inventory Leftovers</h2>
+</div>
+
+<div class="grid-cards" style="grid-template-columns: 1fr 2fr;">
+    <!-- Add Inventory -->
+    <div class="card">
+        <h3>Record Leftover Items</h3>
+        <form action="{{ url_for('add_inventory') }}" method="POST" style="margin-top: 1rem;">
+            <div class="form-group">
+                <label>Item Name</label>
+                <input type="text" name="item_name" class="form-control" required placeholder="e.g. Leftover badges">
+            </div>
+            <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" name="quantity" class="form-control" required min="1">
+            </div>
+            <div class="form-group">
+                <label>Linked Event</label>
+                <select name="linked_event" class="form-control" required>
+                    <option value="">Select Event...</option>
+                    {% for ev in events %}
+                    <option value="{{ ev.event_id }}">{{ ev.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Add to Inventory</button>
+        </form>
+    </div>
+
+    <!-- Inventory List -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item Name</th>
+                    <th>Quantity</th>
+                    <th>Source Event</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in inventory %}
+                <tr>
+                    <td><strong>{{ item.item_name }}</strong></td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.event_name }}</td>
+                    <td>
+                        <a href="{{ url_for('delete_inventory', inventory_id=item.inventory_id) }}" class="btn btn-sm btn-danger">Use/Delete</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-muted" style="text-align: center;">No items in inventory.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="header-flex">
+    <h2>Event Financial Report: {{ event.name }}</h2>
+    <div>
+        <button onclick="window.print()" class="btn btn-primary" style="margin-right:0.5rem;">Print Web Report</button>
+        {% if session.get('year') == 3 %}
+        <a href="{{ url_for('generate_pdf', event_id=event.event_id) }}" class="btn btn-success">Download Budget Report (PDF)</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 2rem;">
+    <p><strong>Date:</strong> {{ event.date }}</p>
+    <p><strong>Description:</strong> {{ event.description }}</p>
+    <div style="display: flex; gap: 2rem; margin-top: 1rem;">
+        <div>
+            <span class="text-muted">Allocated Budget</span>
+            <p style="font-size: 1.5rem; font-weight: bold;">₹{{ event.budget }}</p>
+        </div>
+        <div>
+            <span class="text-muted">Total Expenses</span>
+            <p style="font-size: 1.5rem; font-weight: bold;">₹{{ total_spent }}</p>
+        </div>
+        <div>
+            <span class="text-muted">Remaining Balance</span>
+            <p style="font-size: 1.5rem; font-weight: bold;" class="{% if remaining < 0 %}text-danger{% else %}text-success{% endif %}">₹{{ remaining }}</p>
+        </div>
+    </div>
+</div>
+
+<h3>Expense Breakdown</h3>
+<div class="table-container" style="margin-bottom: 2rem;">
+    <table>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Proof of Bill</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for exp in expenses %}
+            <tr>
+                <td>{{ exp.item_name }}</td>
+                <td>{{ exp.category }}</td>
+                <td>₹{{ exp.amount }}</td>
+                <td>
+                    {% if exp.bill_path %}
+                        <a href="{{ url_for('static', filename=exp.bill_path) }}" target="_blank">Linked Bill</a>
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">No expenses recorded.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+    <div>
+        <h3>Reimbursement Summary</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Member</th><th>Amount</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in reimbursements %}
+                    <tr>
+                        <td>{{ r.member_name }}</td>
+                        <td>₹{{ r.amount }}</td>
+                        <td>
+                            <span class="{% if r.status == 'settled' %}text-success{% else %}text-danger{% endif %}">{{ r.status | capitalize }}</span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">No reimbursements for this event.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div>
+        <h3>Inventory Leftovers</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Item Name</th><th>Quantity Left</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in inventory %}
+                    <tr>
+                        <td>{{ item.item_name }}</td>
+                        <td>{{ item.quantity }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="2">No inventory leftovers reported.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Print-specific styles */
+@media print {
+    .navbar, .btn { display: none !important; }
+    body { background-color: white; }
+    .card, .table-container { box-shadow: none; border: 1px solid #ddd; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="header-flex">
+    <h2>Club Dashboard</h2>
+</div>
+
+<!-- Calculate progress bar width -->
+{% set progress = 0 %}
+{% if total_budget and total_budget > 0 %}
+    {% set progress = (total_spent / total_budget) * 100 %}
+    {% if progress > 100 %}{% set progress = 100 %}{% endif %}
+{% endif %}
+
+<div class="dashboard-grid">
+    <!-- Left Column: Summary Metrics & Reimbursements -->
+    <div class="dashboard-left">
+        <!-- Budget Summary Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3 style="margin-bottom: 1.5rem;">Budget Overview</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                <div style="background: rgba(0,0,0,0.2); padding: 1.25rem; border-radius: 0.75rem; border: 1px solid var(--border-color); transition: border-color 0.2s;">
+                    <span class="text-muted" style="font-size:0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Total Budget</span>
+                    <p class="metric" style="font-size: 1.75rem; margin-top: 0.25rem; letter-spacing: -0.025em;">₹{{ total_budget }}</p>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); padding: 1.25rem; border-radius: 0.75rem; border: 1px solid var(--border-color); transition: border-color 0.2s;">
+                    <span class="text-muted" style="font-size:0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Total Spent</span>
+                    <p class="metric text-warning" style="font-size: 1.75rem; margin-top: 0.25rem; letter-spacing: -0.025em;">₹{{ total_spent }}</p>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); padding: 1.25rem; border-radius: 0.75rem; border: 1px solid var(--border-color); transition: border-color 0.2s;">
+                    <span class="text-muted" style="font-size:0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Remaining</span>
+                    <p class="metric {% if remaining_budget < 0 %}text-danger{% else %}text-success{% endif %}" style="font-size: 1.75rem; margin-top: 0.25rem; letter-spacing: -0.025em;">
+                        ₹{{ remaining_budget }}
+                    </p>
+                </div>
+            </div>
+            
+            <div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.6rem;">
+                    <span class="text-muted" style="font-size: 0.85rem; font-weight: 500;">Budget Utilization</span>
+                    <span class="text-main" style="font-size: 0.85rem; font-weight: 600;">{{ "%.1f"|format(progress) }}% Used</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-fill {% if progress > 90 %}danger{% elif progress > 70 %}warning{% else %}good{% endif %}" 
+                         style="--progress-width: {{ progress }}%; width: var(--progress-width);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reimbursements -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3 style="margin-bottom: 1.25rem;">Pending Reimbursements</h3>
+            {% if reimbursements %}
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    {% for r in reimbursements %}
+                    <li style="margin-bottom: 1rem; padding: 1.25rem; background: rgba(0,0,0,0.2); border-radius: 0.75rem; border: 1px solid var(--border-color);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong style="font-size: 1.1rem; color: var(--text-main);">Club owes ₹{{ r.amount }}</strong> to <span class="text-warning">{{ r.member_name }}</span> <br>
+                                <small class="text-muted" style="display: inline-block; margin-top: 0.35rem;">For: <em>{{ r.item_name }}</em> &bull; {{ r.event_name }}</small>
+                            </div>
+                            {% if session.get('year') == 3 %}
+                            <a href="{{ url_for('settle_reimbursement', reimb_id=r.reimb_id) }}" class="btn btn-sm btn-primary">Mark Settled</a>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state" style="padding: 2.5rem 0;">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">All Settled</h3>
+                    <p style="font-size: 0.9rem;">No pending reimbursements in the queue.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Timeline / Tasks -->
+    <div class="dashboard-right">
+        <div class="card" style="height: 100%;">
+            <h3 style="margin-bottom: 1.5rem;">Actionable Tasks</h3>
+            {% if pending_tasks %}
+                <div class="timeline">
+                    {% for task in pending_tasks %}
+                    <div class="timeline-item">
+                        <div class="timeline-title">Audit: {{ task.item_name }}</div>
+                        <div class="timeline-meta" style="margin-bottom: 0.75rem;">
+                            Assigned to <strong style="color: var(--text-main);">{{ task.assigned_member }}</strong> &bull; <span class="text-warning">Due: {{ task.deadline }}</span>
+                            <br><span style="display: inline-block; margin-top: 0.25rem;">Event: {{ task.event_name }}</span>
+                        </div>
+                        <a href="{{ url_for('complete_task', task_id=task.task_id) }}" class="btn btn-sm btn-success">Mark Complete</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state" style="padding: 3rem 0;">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">Inbox Zero</h3>
+                    <p style="font-size: 0.9rem;">No actionable tasks assigned right now.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="header-flex">
+    <h2>Pending Approvals (3rd Year Dashboard)</h2>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Event</th>
+                <th>Amount</th>
+                <th>Paid By</th>
+                <th>Date</th>
+                <th>Bill</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for exp in pending_expenses %}
+            <tr>
+                <td><strong>{{ exp.item_name }}</strong></td>
+                <td>{{ exp.event_name }}</td>
+                <td>₹{{ exp.amount }}</td>
+                <td>{{ exp.member_name or 'Club Funds' }}</td>
+                <td>{{ exp.date }}</td>
+                <td>
+                    {% if exp.bill_path %}
+                    <a href="{{ url_for('static', filename=exp.bill_path) }}" target="_blank" class="btn btn-sm btn-success">View</a>
+                    {% else %}
+                    <small class="text-muted">No bill</small>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('approve_expense', expense_id=exp.expense_id) }}" class="btn btn-sm btn-success" style="margin-right:0.5rem;">Approve</a>
+                    <a href="{{ url_for('reject_expense', expense_id=exp.expense_id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Reject this expense?');">Reject</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7">
+                    <div class="empty-state" style="padding: 3rem;">
+                        <h3>You're all caught up!</h3>
+                        <p>No remaining expenses require your approval right now.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
